@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Auction.Name}} - 在线拍卖管理系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🏛️ 在线拍卖管理系统</h1>
+            <nav>
+                <a href="/">首页</a>
+                {{if .User}}
+                    <span>欢迎, {{.User.Username}}</span>
+                    <a href="/logout">退出登录</a>
+                {{else}}
+                    <a href="/login">登录</a>
+                    <a href="/register">注册</a>
+                {{end}}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="auction-header">
+            <div class="auction-info">
+                <h2>{{.Auction.Name}}</h2>
+                <p class="client">委托方: {{.Auction.Client}}</p>
+                <div class="auction-meta">
+                    <span class="auction-type {{.Auction.AuctionType}}">
+                        {{if eq .Auction.AuctionType "english"}}英式升价拍卖{{else}}荷兰式降价拍卖{{end}}
+                    </span>
+                    <span class="status-badge status-{{.Auction.Status}}">
+                        {{if eq .Auction.Status "pending"}}未开始{{else if eq .Auction.Status "active"}}进行中{{else}}已结束{{end}}
+                    </span>
+                </div>
+                <div class="auction-times">
+                    <p><strong>开始时间:</strong> {{.Auction.StartTime.Format "2006-01-02 15:04:05"}}</p>
+                    <p><strong>结束时间:</strong> {{.Auction.EndTime.Format "2006-01-02 15:04:05"}}</p>
+                </div>
+            </div>
+        </section>
+
+        {{if .User}}
+            <section class="add-item-form">
+                <h3>添加拍品</h3>
+                <form method="POST" action="/item/create">
+                    <input type="hidden" name="auction_id" value="{{.Auction.ID}}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">拍品名称</label>
+                            <input type="text" id="name" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="image_url">图片URL</label>
+                            <input type="url" id="image_url" name="image_url" placeholder="https://...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">拍品描述</label>
+                        <textarea id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="est_min_price">估价下限 (¥)</label>
+                            <input type="number" id="est_min_price" name="est_min_price" min="0" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="est_max_price">估价上限 (¥)</label>
+                            <input type="number" id="est_max_price" name="est_max_price" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start_price">起拍价 (¥)</label>
+                            <input type="number" id="start_price" name="start_price" min="0" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="bid_increment">加价幅度 (¥)</label>
+                            <input type="number" id="bid_increment" name="bid_increment" min="0" step="0.01" value="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reserve_price">保留价 (¥)</label>
+                            <input type="number" id="reserve_price" name="reserve_price" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    {{if eq .Auction.AuctionType "dutch"}}
+                        <div class="form-group">
+                            <label for="decrement_rate">每分钟降价幅度 (¥)</label>
+                            <input type="number" id="decrement_rate" name="decrement_rate" min="0" step="0.01" value="50" required>
+                            <small>荷兰式拍卖专用，每分钟自动降低当前价格</small>
+                        </div>
+                    {{end}}
+                    <button type="submit" class="btn btn-primary">添加拍品</button>
+                </form>
+            </section>
+        {{end}}
+
+        <section class="items-list">
+            <h3>拍品列表 ({{len .Items}})</h3>
+            {{if .Items}}
+                <div class="items-grid">
+                    {{range .Items}}
+                        <div class="item-card">
+                            {{if .ImageURL}}
+                                <img src="{{.ImageURL}}" alt="{{.Name}}" class="item-image">
+                            {{else}}
+                                <div class="item-placeholder">🖼️ 暂无图片</div>
+                            {{end}}
+                            <div class="item-info">
+                                <h4>{{.Name}}</h4>
+                                <p class="item-desc">{{.Description}}</p>
+                                <div class="item-prices">
+                                    <p>估价: ¥{{.EstMinPrice}} - ¥{{.EstMaxPrice}}</p>
+                                    <p>起拍价: ¥{{.StartPrice}}</p>
+                                    <p class="current-price">当前价: <strong>¥{{.CurrentPrice}}</strong></p>
+                                    {{if gt .BidIncrement 0}}
+                                        <p>加价幅度: ¥{{.BidIncrement}}</p>
+                                    {{end}}
+                                    {{if gt .DecrementRate 0}}
+                                        <p>每分钟降价: ¥{{.DecrementRate}}</p>
+                                    {{end}}
+                                </div>
+                                <div class="status-badge status-{{.Status}}">
+                                    {{if eq .Status "pending"}}待开拍{{else if eq .Status "active"}}竞拍中{{else if eq .Status "sold"}}已成交{{else}}流拍{{end}}
+                                </div>
+                                <a href="/item/{{.ID}}" class="btn btn-secondary">查看详情</a>
+                            </div>
+                        </div>
+                    {{end}}
+                </div>
+            {{else}}
+                <p class="empty">暂无拍品</p>
+            {{end}}
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 在线拍卖管理系统</p>
+        </div>
+    </footer>
+</body>
+</html>

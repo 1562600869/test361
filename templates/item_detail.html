@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Item.Name}} - 在线拍卖管理系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🏛️ 在线拍卖管理系统</h1>
+            <nav>
+                <a href="/">首页</a>
+                <a href="/auction/{{.Item.AuctionID}}">返回拍卖场</a>
+                {{if .User}}
+                    <span>欢迎, {{.User.Username}}</span>
+                    <a href="/logout">退出登录</a>
+                {{else}}
+                    <a href="/login">登录</a>
+                    <a href="/register">注册</a>
+                {{end}}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="item-detail">
+            <div class="item-gallery">
+                {{if .Item.ImageURL}}
+                    <img src="{{.Item.ImageURL}}" alt="{{.Item.Name}}" class="main-image">
+                {{else}}
+                    <div class="item-placeholder-large">🖼️ 暂无图片</div>
+                {{end}}
+            </div>
+
+            <div class="item-info-detail">
+                <h2>{{.Item.Name}}</h2>
+                <p class="item-desc-full">{{.Item.Description}}</p>
+
+                <div class="price-info">
+                    <div class="price-range">
+                        <p>估价范围: <strong>¥{{.Item.EstMinPrice}} - ¥{{.Item.EstMaxPrice}}</strong></p>
+                        <p>起拍价: <strong>¥{{.Item.StartPrice}}</strong></p>
+                        <p>保留价: <strong>¥{{.Item.ReservePrice}}</strong></p>
+                        {{if gt .Item.BidIncrement 0}}
+                            <p>加价幅度: <strong>¥{{.Item.BidIncrement}}</strong></p>
+                        {{end}}
+                        {{if gt .Item.DecrementRate 0}}
+                            <p>每分钟降价: <strong>¥{{.Item.DecrementRate}}</strong></p>
+                        {{end}}
+                    </div>
+
+                    <div class="current-bid">
+                        <p class="label">当前价格</p>
+                        <p class="price" id="currentPrice">¥{{.Item.CurrentPrice}}</p>
+                        {{if .CurrentBidder}}
+                            <p class="bidder">领先者: <strong>{{.CurrentBidder}}</strong></p>
+                        {{else}}
+                            <p class="bidder">暂无出价</p>
+                        {{end}}
+                    </div>
+                </div>
+
+                <div class="status-badge-large status-{{.Item.Status}}" id="statusBadge">
+                    {{if eq .Item.Status "pending"}}待开拍{{else if eq .Item.Status "active"}}竞拍中{{else if eq .Item.Status "sold"}}已成交{{else}}流拍{{end}}
+                </div>
+
+                {{if and .User (eq .Item.Status "active")}}
+                    <div class="bid-form">
+                        <form method="POST" action="/bid" id="bidForm">
+                            <input type="hidden" name="item_id" value="{{.Item.ID}}">
+                            <div class="form-group">
+                                <label for="bid_price">出价 (¥)</label>
+                                <input type="number" id="bid_price" name="bid_price" 
+                                    min="{{.Item.CurrentPrice}}" step="0.01" 
+                                    value="{{.Item.CurrentPrice}}" required>
+                                <small>最低出价: ¥<span id="minBid">{{.Item.CurrentPrice}}</span></small>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg">确认出价</button>
+                        </form>
+                    </div>
+                {{else if eq .Item.Status "sold"}}
+                    <div class="sold-notice">
+                        <p>🎉 恭喜！该拍品已成交</p>
+                        <p>成交价格: <strong>¥{{.Item.CurrentPrice}}</strong></p>
+                        <p>买受人: <strong>{{.CurrentBidder}}</strong></p>
+                    </div>
+                {{else if eq .Item.Status "pending"}}
+                    <div class="pending-notice">
+                        <p>⏰ 该拍品尚未开始拍卖</p>
+                        <p>请等待拍卖场开始后再进行出价</p>
+                    </div>
+                {{else if not .User}}
+                    <div class="login-notice">
+                        <p>请先<a href="/login">登录</a>后参与竞拍</p>
+                    </div>
+                {{end}}
+            </div>
+        </div>
+
+        <section class="bid-history">
+            <h3>出价历史</h3>
+            {{if .Bids}}
+                <table class="bid-table">
+                    <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>竞拍者</th>
+                            <th>出价 (¥)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bidHistory">
+                        {{range .Bids}}
+                            <tr>
+                                <td>{{.BidTime.Format "2006-01-02 15:04:05"}}</td>
+                                <td>{{.Username}}</td>
+                                <td class="bid-amount">¥{{.BidPrice}}</td>
+                            </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            {{else}}
+                <p class="empty">暂无出价记录</p>
+            {{end}}
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 在线拍卖管理系统</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/auction.js"></script>
+    <script>
+        var itemId = {{.Item.ID}};
+        var bidIncrement = {{.Item.BidIncrement}};
+        var startPrice = {{.Item.StartPrice}};
+        var itemStatus = "{{.Item.Status}}";
+    </script>
+</body>
+</html>

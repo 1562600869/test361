@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线拍卖管理系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🏛️ 在线拍卖管理系统</h1>
+            <nav>
+                <a href="/">首页</a>
+                {{if .User}}
+                    <span>欢迎, {{.User.Username}} (保证金: ¥{{.User.Deposit}})</span>
+                    <a href="/auctions">创建拍卖场</a>
+                    <a href="/logout">退出登录</a>
+                {{else}}
+                    <a href="/login">登录</a>
+                    <a href="/register">注册</a>
+                {{end}}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <h2>发现珍贵藏品，参与激烈竞拍</h2>
+            <p>支持英式升价拍卖与荷兰式降价拍卖</p>
+        </section>
+
+        <section class="auctions-list">
+            <h3>拍卖场次列表</h3>
+            {{if .Auctions}}
+                <div class="auction-grid">
+                    {{range .Auctions}}
+                        <div class="auction-card">
+                            <div class="auction-type {{.AuctionType}}">
+                                {{if eq .AuctionType "english"}}英式拍卖{{else}}荷兰式拍卖{{end}}
+                            </div>
+                            <h4>{{.Name}}</h4>
+                            <p class="client">委托方: {{.Client}}</p>
+                            <div class="auction-times">
+                                <p>开始: {{.StartTime.Format "2006-01-02 15:04"}}</p>
+                                <p>结束: {{.EndTime.Format "2006-01-02 15:04"}}</p>
+                            </div>
+                            <div class="status-badge status-{{.Status}}">
+                                {{if eq .Status "pending"}}未开始{{else if eq .Status "active"}}进行中{{else}}已结束{{end}}
+                            </div>
+                            <a href="/auction/{{.ID}}" class="btn btn-primary">查看详情</a>
+                        </div>
+                    {{end}}
+                </div>
+            {{else}}
+                <p class="empty">暂无拍卖场次</p>
+            {{end}}
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 在线拍卖管理系统</p>
+        </div>
+    </footer>
+</body>
+</html>

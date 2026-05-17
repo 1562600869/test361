@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建拍卖场 - 在线拍卖管理系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🏛️ 在线拍卖管理系统</h1>
+            <nav>
+                <a href="/">首页</a>
+                {{if .User}}
+                    <span>欢迎, {{.User.Username}}</span>
+                    <a href="/logout">退出登录</a>
+                {{end}}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="auction-form">
+            <h2>创建新拍卖场次</h2>
+            <form method="POST" action="/auction/create">
+                <div class="form-group">
+                    <label for="name">场次名称</label>
+                    <input type="text" id="name" name="name" required placeholder="例如：春季艺术品拍卖会">
+                </div>
+                <div class="form-group">
+                    <label for="client">委托方</label>
+                    <input type="text" id="client" name="client" required placeholder="例如：某某艺术品公司">
+                </div>
+                <div class="form-group">
+                    <label for="auction_type">拍卖类型</label>
+                    <select id="auction_type" name="auction_type" required>
+                        <option value="english">英式升价拍卖</option>
+                        <option value="dutch">荷兰式降价拍卖</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="start_time">开始时间</label>
+                        <input type="datetime-local" id="start_time" name="start_time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end_time">结束时间</label>
+                        <input type="datetime-local" id="end_time" name="end_time" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">创建拍卖场</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 在线拍卖管理系统</p>
+        </div>
+    </footer>
+</body>
+</html>
